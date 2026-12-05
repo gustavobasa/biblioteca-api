@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1510" height="840" viewBox="0 0 1510 840" font-family="Segoe UI, Arial, sans-serif">
+<defs>
+<marker id="tri" viewBox="0 0 20 20" refX="18" refY="10" markerWidth="16" markerHeight="16" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M2,2 L18,10 L2,18 z" fill="#fff" stroke="#333" stroke-width="1.5"/></marker>
+<marker id="open" viewBox="0 0 20 20" refX="18" refY="10" markerWidth="14" markerHeight="14" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M2,3 L18,10 L2,17" fill="none" stroke="#333" stroke-width="1.5"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="755" y="42" text-anchor="middle" font-size="22" font-weight="bold">Diagrama de Classes — Biblioteca API (domínio)</text>
+<rect x="40" y="80" width="340" height="220" fill="#FFFDE7" stroke="#333" stroke-width="1.5"/>
+<text x="210" y="100" text-anchor="middle" font-size="12">«entity»</text>
+<text x="210" y="118" text-anchor="middle" font-size="15" font-weight="bold">Usuario</text>
+<line x1="40" y1="128" x2="380" y2="128" stroke="#333"/>
+<text x="50" y="150" font-size="13">- id: number</text>
+<text x="50" y="170" font-size="13">- nome: string</text>
+<text x="50" y="190" font-size="13">- matricula: string</text>
+<text x="50" y="210" font-size="13">- email: string</text>
+<text x="50" y="230" font-size="13">- tipo: TipoUsuario</text>
+<line x1="40" y1="244" x2="380" y2="244" stroke="#333"/>
+<text x="50" y="266" font-size="13">+ isProfessor(): boolean</text>
+<text x="50" y="286" font-size="13">+ podePegarMaisLivros(qtdAtivos: number): boolean</text>
+<rect x="560" y="80" width="390" height="300" fill="#FFFDE7" stroke="#333" stroke-width="1.5"/>
+<text x="755" y="100" text-anchor="middle" font-size="12">«entity»</text>
+<text x="755" y="118" text-anchor="middle" font-size="15" font-weight="bold">Emprestimo</text>
+<line x1="560" y1="128" x2="950" y2="128" stroke="#333"/>
+<text x="570" y="150" font-size="13">- id: number</text>
+<text x="570" y="170" font-size="13">- livroId: number</text>
+<text x="570" y="190" font-size="13">- usuarioId: number</text>
+<text x="570" y="210" font-size="13">- dataEmprestimo: Date</text>
+<text x="570" y="230" font-size="13">- dataDevolucaoPrevista: Date</text>
+<text x="570" y="250" font-size="13">- dataDevolucao: Date | null</text>
+<text x="570" y="270" font-size="13">- status: StatusEmprestimo</text>
+<line x1="560" y1="284" x2="950" y2="284" stroke="#333"/>
+<text x="570" y="306" font-size="13">+ estaDevolvido(): boolean</text>
+<text x="570" y="326" font-size="13">+ estaAtrasado(hoje: Date): boolean</text>
+<text x="570" y="346" font-size="13">+ atualizarStatus(hoje: Date): StatusEmprestimo</text>
+<text x="570" y="366" font-size="13">+ devolver(data: Date): void</text>
+<rect x="1130" y="80" width="330" height="260" fill="#FFFDE7" stroke="#333" stroke-width="1.5"/>
+<text x="1295" y="100" text-anchor="middle" font-size="12">«entity»</text>
+<text x="1295" y="118" text-anchor="middle" font-size="15" font-weight="bold">Livro</text>
+<line x1="1130" y1="128" x2="1460" y2="128" stroke="#333"/>
+<text x="1140" y="150" font-size="13">- id: number</text>
+<text x="1140" y="170" font-size="13">- titulo: string</text>
+<text x="1140" y="190" font-size="13">- autor: string</text>
+<text x="1140" y="210" font-size="13">- isbn: string</text>
+<text x="1140" y="230" font-size="13">- categoria: string</text>
+<text x="1140" y="250" font-size="13">- quantidadeDisponivel: number</text>
+<line x1="1130" y1="264" x2="1460" y2="264" stroke="#333"/>
+<text x="1140" y="286" font-size="13">+ temExemplarDisponivel(): boolean</text>
+<text x="1140" y="306" font-size="13">+ retirarExemplar(): void</text>
+<text x="1140" y="326" font-size="13">+ devolverExemplar(): void</text>
+<rect x="40" y="440" width="200" height="104" fill="#E3F2FD" stroke="#333" stroke-width="1.5"/>
+<text x="140" y="460" text-anchor="middle" font-size="12">«enumeration»</text>
+<text x="140" y="478" text-anchor="middle" font-size="15" font-weight="bold">TipoUsuario</text>
+<line x1="40" y1="488" x2="240" y2="488" stroke="#333"/>
+<text x="50" y="510" font-size="13">ALUNO</text>
+<text x="50" y="530" font-size="13">PROFESSOR</text>
+<rect x="290" y="440" width="220" height="124" fill="#E3F2FD" stroke="#333" stroke-width="1.5"/>
+<text x="400" y="460" text-anchor="middle" font-size="12">«enumeration»</text>
+<text x="400" y="478" text-anchor="middle" font-size="15" font-weight="bold">StatusEmprestimo</text>
+<line x1="290" y1="488" x2="510" y2="488" stroke="#333"/>
+<text x="300" y="510" font-size="13">ATIVO</text>
+<text x="300" y="530" font-size="13">DEVOLVIDO</text>
+<text x="300" y="550" font-size="13">ATRASADO</text>
+<rect x="560" y="440" width="390" height="140" fill="#E8F5E9" stroke="#333" stroke-width="1.5"/>
+<text x="755" y="460" text-anchor="middle" font-size="12">«abstract» Factory Method</text>
+<text x="755" y="478" text-anchor="middle" font-size="15" font-weight="bold" font-style="italic">EmprestimoFactory</text>
+<line x1="560" y1="488" x2="950" y2="488" stroke="#333"/>
+<line x1="560" y1="504" x2="950" y2="504" stroke="#333"/>
+<text x="570" y="526" font-size="13" font-style="italic"># criarPrazoStrategy(): PrazoStrategy</text>
+<text x="570" y="546" font-size="13">+ criar(livro, usuario, dataEmprestimo): Emprestimo</text>
+<text x="570" y="566" font-size="13" text-decoration="underline">+ paraUsuario(usuario): EmprestimoFactory</text>
+<rect x="420" y="680" width="310" height="82" fill="#E8F5E9" stroke="#333" stroke-width="1.5"/>
+<text x="575" y="700" text-anchor="middle" font-size="15" font-weight="bold">EmprestimoAlunoFactory</text>
+<line x1="420" y1="710" x2="730" y2="710" stroke="#333"/>
+<line x1="420" y1="726" x2="730" y2="726" stroke="#333"/>
+<text x="430" y="748" font-size="13"># criarPrazoStrategy(): PrazoAlunoStrategy</text>
+<rect x="760" y="680" width="330" height="82" fill="#E8F5E9" stroke="#333" stroke-width="1.5"/>
+<text x="925" y="700" text-anchor="middle" font-size="15" font-weight="bold">EmprestimoProfessorFactory</text>
+<line x1="760" y1="710" x2="1090" y2="710" stroke="#333"/>
+<line x1="760" y1="726" x2="1090" y2="726" stroke="#333"/>
+<text x="770" y="748" font-size="13"># criarPrazoStrategy(): PrazoProfessorStrategy</text>
+<rect x="1110" y="440" width="370" height="120" fill="#FCE4EC" stroke="#333" stroke-width="1.5"/>
+<text x="1295" y="460" text-anchor="middle" font-size="12">«abstract» Strategy</text>
+<text x="1295" y="478" text-anchor="middle" font-size="15" font-weight="bold" font-style="italic">PrazoStrategy</text>
+<line x1="1110" y1="488" x2="1480" y2="488" stroke="#333"/>
+<line x1="1110" y1="504" x2="1480" y2="504" stroke="#333"/>
+<text x="1120" y="526" font-size="13" font-style="italic">+ diasDePrazo: number</text>
+<text x="1120" y="546" font-size="13">+ calcularDataDevolucao(data: Date): Date</text>
+<rect x="1100" y="680" width="180" height="82" fill="#FCE4EC" stroke="#333" stroke-width="1.5"/>
+<text x="1190" y="700" text-anchor="middle" font-size="15" font-weight="bold">PrazoAlunoStrategy</text>
+<line x1="1100" y1="710" x2="1280" y2="710" stroke="#333"/>
+<line x1="1100" y1="726" x2="1280" y2="726" stroke="#333"/>
+<text x="1110" y="748" font-size="13">+ diasDePrazo = 7</text>
+<rect x="1295" y="680" width="205" height="82" fill="#FCE4EC" stroke="#333" stroke-width="1.5"/>
+<text x="1397.5" y="700" text-anchor="middle" font-size="15" font-weight="bold">PrazoProfessorStrategy</text>
+<line x1="1295" y1="710" x2="1500" y2="710" stroke="#333"/>
+<line x1="1295" y1="726" x2="1500" y2="726" stroke="#333"/>
+<text x="1305" y="748" font-size="13">+ diasDePrazo = 14</text>
+<polyline points="380,200 560,200" fill="none" stroke="#333" stroke-width="1.4"/>
+<text x="388" y="192" font-size="13" >1</text>
+<text x="520" y="192" font-size="13" >0..*</text>
+<text x="470" y="220" font-size="13" text-anchor="middle" font-style="italic">realiza</text>
+<polyline points="950,200 1130,200" fill="none" stroke="#333" stroke-width="1.4"/>
+<text x="958" y="192" font-size="13" >0..*</text>
+<text x="1112" y="192" font-size="13" >1</text>
+<text x="1040" y="220" font-size="13" text-anchor="middle" font-style="italic">refere-se a</text>
+<text x="470" y="240"  text-anchor="middle" font-size="12" fill="#555">(máx. 3 ativos)</text>
+<polyline points="140,300 140,440" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#open)"/>
+<polyline points="600,380 450,440" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#open)"/>
+<polyline points="755,440 755,380" fill="none" stroke="#333" stroke-width="1.4" stroke-dasharray="7,5" marker-end="url(#open)"/>
+<text x="763" y="415" font-size="13" >«create»</text>
+<polyline points="950,515 1110,515" fill="none" stroke="#333" stroke-width="1.4" stroke-dasharray="7,5" marker-end="url(#open)"/>
+<text x="1030" y="507" font-size="13" text-anchor="middle">«use»</text>
+<polyline points="575,680 575,650 755,650 755,580" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#tri)"/>
+<polyline points="925,680 925,650 755,650 755,580" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#tri)"/>
+<polyline points="1190,680 1190,650 1295,650 1295,560" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#tri)"/>
+<polyline points="1397.5,680 1397.5,650 1295,650 1295,560" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#tri)"/>
+<path d="M40,670 h334 l16,16 v124 h-350 z" fill="#FFF8E1" stroke="#999"/>
+<text x="52" y="692" font-size="13" font-weight="bold">Regras de negócio:</text>
+<text x="52" y="712" font-size="13" >• Máx. 3 empréstimos ativos por usuário</text>
+<text x="52" y="732" font-size="13" >• Usuário com atraso não pode emprestar</text>
+<text x="52" y="752" font-size="13" >• Prazo: ALUNO 7 dias, PROFESSOR 14 dias</text>
+<text x="52" y="772" font-size="13" >• Emprestar: quantidadeDisponivel − 1</text>
+<text x="52" y="792" font-size="13" >• Devolver: quantidadeDisponivel + 1</text>
+</svg>
