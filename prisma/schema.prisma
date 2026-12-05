@@ -1,0 +1,50 @@
+// Schema do banco de dados (Prisma + SQLite)
+// Rodar: npx prisma migrate dev
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Livro {
+  id                   Int          @id @default(autoincrement())
+  titulo               String
+  autor                String
+  isbn                 String       @unique
+  categoria            String?
+  quantidadeDisponivel Int          @default(0)
+  emprestimos          Emprestimo[]
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+}
+
+model Usuario {
+  id          Int          @id @default(autoincrement())
+  nome        String
+  matricula   String       @unique
+  email       String       @unique
+  tipo        String // "ALUNO" | "PROFESSOR"
+  emprestimos Emprestimo[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Emprestimo {
+  id                    Int       @id @default(autoincrement())
+  livroId               Int
+  usuarioId             Int
+  dataEmprestimo        DateTime  @default(now())
+  dataDevolucaoPrevista DateTime
+  dataDevolucao         DateTime?
+  status                String    @default("ATIVO") // "ATIVO" | "DEVOLVIDO" | "ATRASADO"
+  livro                 Livro     @relation(fields: [livroId], references: [id])
+  usuario               Usuario   @relation(fields: [usuarioId], references: [id])
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([usuarioId, status])
+}
