@@ -1,0 +1,18 @@
+# Dependências
+node_modules/
+
+# Variáveis de ambiente (nunca commitar)
+.env
+
+# Banco SQLite local
+prisma/*.db
+prisma/*.db-journal
+
+# Relatórios
+coverage/
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.log
