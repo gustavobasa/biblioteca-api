@@ -6,13 +6,14 @@
  * nunca objetos do Prisma.
  */
 const Livro = require('../../domain/entities/Livro');
+const { ESTOQUE_MAXIMO } = Livro;
+const { NotFoundError } = require('../../utils/errors');
 const { comTraducaoDeErros, apenasDefinidos } = require('./prismaErrorTranslator');
 
 const CAMPOS = ['titulo', 'autor', 'isbn', 'categoria', 'quantidadeDisponivel'];
 
 const MENSAGENS = {
   unicidade: { isbn: 'Já existe um livro cadastrado com este ISBN' },
-  vinculo: 'Não é possível remover o livro porque ele possui empréstimos registrados',
   naoEncontrado: 'Livro não encontrado',
 };
 
@@ -41,7 +42,7 @@ class LivroRepository {
   }
 
   async criar(livro) {
-    return comTraducaoDeErros(MENSAGENS, async () =>
+    return comTraducaoDeErros({ unicidade: MENSAGENS.unicidade }, async () =>
       paraEntidade(await this.db.livro.create({ data: apenasDefinidos(livro, CAMPOS) })),
     );
   }
@@ -55,7 +56,13 @@ class LivroRepository {
   }
 
   async remover(id) {
-    await comTraducaoDeErros(MENSAGENS, () => this.db.livro.delete({ where: { id } }));
+    await comTraducaoDeErros(
+      {
+        naoEncontrado: MENSAGENS.naoEncontrado,
+        vinculo: 'Não é possível remover o livro porque ele possui empréstimos registrados',
+      },
+      () => this.db.livro.delete({ where: { id } }),
+    );
   }
 
   /**
@@ -71,14 +78,17 @@ class LivroRepository {
     return count === 1;
   }
 
-  /** Devolve um exemplar ao estoque (incremento atômico no banco). */
+  /** Incremento atômico. Retorna false se o saldo já atingiu o limite. */
   async incrementarEstoque(id) {
-    await comTraducaoDeErros(MENSAGENS, () =>
-      this.db.livro.update({
-        where: { id },
-        data: { quantidadeDisponivel: { increment: 1 } },
-      }),
-    );
+    const { count } = await this.db.livro.updateMany({
+      where: { id, quantidadeDisponivel: { lt: ESTOQUE_MAXIMO } },
+      data: { quantidadeDisponivel: { increment: 1 } },
+    });
+    if (count === 1) return true;
+
+    const livro = await this.db.livro.findUnique({ where: { id }, select: { id: true } });
+    if (!livro) throw new NotFoundError(MENSAGENS.naoEncontrado);
+    return false;
   }
 }
 

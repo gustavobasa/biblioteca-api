@@ -1,5 +1,7 @@
 const { BusinessRuleError, ValidationError } = require('../../utils/errors');
 
+const ESTOQUE_MAXIMO = 2147483647;
+
 /**
  * Entidade de domínio Livro (DDD).
  * JavaScript puro: não depende de Express, Prisma nem banco de dados.
@@ -9,9 +11,13 @@ class Livro {
     if (!titulo || !autor || !isbn) {
       throw new ValidationError('Título, autor e ISBN são obrigatórios');
     }
-    if (!Number.isInteger(quantidadeDisponivel) || quantidadeDisponivel < 0) {
+    if (
+      !Number.isInteger(quantidadeDisponivel) ||
+      quantidadeDisponivel < 0 ||
+      quantidadeDisponivel > ESTOQUE_MAXIMO
+    ) {
       throw new ValidationError(
-        'A quantidade disponível deve ser um inteiro maior ou igual a zero',
+        `A quantidade disponível deve ser um inteiro entre zero e ${ESTOQUE_MAXIMO}`,
       );
     }
 
@@ -37,8 +43,12 @@ class Livro {
 
   /** Chamado ao devolver: o exemplar volta para o estoque. */
   devolverExemplar() {
+    if (this.quantidadeDisponivel >= ESTOQUE_MAXIMO) {
+      throw new BusinessRuleError('O estoque do livro atingiu o limite máximo');
+    }
     this.quantidadeDisponivel += 1;
   }
 }
 
 module.exports = Livro;
+module.exports.ESTOQUE_MAXIMO = ESTOQUE_MAXIMO;

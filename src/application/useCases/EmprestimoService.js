@@ -30,16 +30,8 @@ const STATUS_PERSISTIDOS_POR_FILTRO = Object.freeze({
 });
 
 class EmprestimoService {
-  constructor({
-    emprestimoRepository,
-    livroRepository,
-    usuarioRepository,
-    transactionManager,
-    relogio = () => new Date(),
-  }) {
+  constructor({ emprestimoRepository, transactionManager, relogio = () => new Date() }) {
     this.emprestimoRepository = emprestimoRepository;
-    this.livroRepository = livroRepository;
-    this.usuarioRepository = usuarioRepository;
     this.transactionManager = transactionManager;
     this.relogio = relogio;
   }
@@ -104,7 +96,10 @@ class EmprestimoService {
         throw new BusinessRuleError('Este empréstimo já foi devolvido');
       }
 
-      await livroRepository.incrementarEstoque(emprestimo.livroId);
+      const exemplarReposto = await livroRepository.incrementarEstoque(emprestimo.livroId);
+      if (!exemplarReposto) {
+        throw new BusinessRuleError('O estoque do livro atingiu o limite máximo');
+      }
       return emprestimo;
     });
   }

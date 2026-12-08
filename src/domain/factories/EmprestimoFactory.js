@@ -13,8 +13,8 @@
  *    sobrescrevem criarPrazoStrategy() e devolvem a Strategy certa.
  *  - EmprestimoFactory.paraUsuario(usuario) escolhe a fábrica pelo tipo.
  *
- * Para criar um novo tipo de usuário (ex.: FUNCIONARIO), basta criar uma nova
- * fábrica e registrá-la em FABRICAS_POR_TIPO, sem alterar as outras (Open/Closed).
+ * Uma nova política de prazo pode usar outra fábrica sem mudar as existentes.
+ * Um novo tipo de usuário também exige atualizar o domínio e a validação HTTP.
  */
 const { Emprestimo, StatusEmprestimo } = require('../entities/Emprestimo');
 const { TipoUsuario } = require('../entities/Usuario');

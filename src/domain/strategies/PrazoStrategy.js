@@ -7,7 +7,7 @@
  *
  * Solução: cada regra de prazo é uma classe separada com o mesmo método,
  * calcularDataDevolucao(). Quem usa só conhece esta interface.
- * Para criar um novo tipo de prazo, basta criar outra classe (Open/Closed).
+ * A fábrica associa cada tipo de usuário à estratégia de prazo correspondente.
  */
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
 

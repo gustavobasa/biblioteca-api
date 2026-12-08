@@ -12,7 +12,6 @@ const MENSAGENS = {
     matricula: 'Já existe um usuário cadastrado com esta matrícula',
     email: 'Já existe um usuário cadastrado com este e-mail',
   },
-  vinculo: 'Não é possível remover o usuário porque ele possui empréstimos registrados',
   naoEncontrado: 'Usuário não encontrado',
 };
 
@@ -45,7 +44,7 @@ class UsuarioRepository {
   }
 
   async criar(usuario) {
-    return comTraducaoDeErros(MENSAGENS, async () =>
+    return comTraducaoDeErros({ unicidade: MENSAGENS.unicidade }, async () =>
       paraEntidade(await this.db.usuario.create({ data: apenasDefinidos(usuario, CAMPOS) })),
     );
   }
@@ -59,7 +58,13 @@ class UsuarioRepository {
   }
 
   async remover(id) {
-    await comTraducaoDeErros(MENSAGENS, () => this.db.usuario.delete({ where: { id } }));
+    await comTraducaoDeErros(
+      {
+        naoEncontrado: MENSAGENS.naoEncontrado,
+        vinculo: 'Não é possível remover o usuário porque ele possui empréstimos registrados',
+      },
+      () => this.db.usuario.delete({ where: { id } }),
+    );
   }
 }
 

@@ -3,12 +3,6 @@
  * Recebe o cliente do banco pelo construtor e devolve entidades de domínio.
  */
 const { Emprestimo, StatusEmprestimo } = require('../../domain/entities/Emprestimo');
-const { comTraducaoDeErros } = require('./prismaErrorTranslator');
-
-const MENSAGENS = {
-  vinculo: 'O livro ou o usuário informado não existe',
-  naoEncontrado: 'Empréstimo não encontrado',
-};
 
 function paraEntidade(registro) {
   if (!registro) return null;
@@ -59,12 +53,10 @@ class EmprestimoRepository {
 
   async criar(emprestimo) {
     const { livroId, usuarioId, dataEmprestimo, dataDevolucaoPrevista, status } = emprestimo;
-    return comTraducaoDeErros(MENSAGENS, async () =>
-      paraEntidade(
-        await this.db.emprestimo.create({
-          data: { livroId, usuarioId, dataEmprestimo, dataDevolucaoPrevista, status },
-        }),
-      ),
+    return paraEntidade(
+      await this.db.emprestimo.create({
+        data: { livroId, usuarioId, dataEmprestimo, dataDevolucaoPrevista, status },
+      }),
     );
   }
 

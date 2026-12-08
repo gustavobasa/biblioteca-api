@@ -25,9 +25,7 @@ const LivroController = require('./interfaces/controllers/LivroController');
 const UsuarioController = require('./interfaces/controllers/UsuarioController');
 const EmprestimoController = require('./interfaces/controllers/EmprestimoController');
 
-function buildContainer() {
-  const prisma = PrismaClientSingleton.getInstance();
-
+function buildContainer(prisma = PrismaClientSingleton.getInstance()) {
   // Monta os repositories para um cliente do banco: o Prisma "normal" ou o
   // cliente de uma transação (usado pelo PrismaTransactionManager).
   const criarRepositorios = (db) => ({
@@ -43,8 +41,6 @@ function buildContainer() {
   const usuarioService = new UsuarioService(usuarioRepository);
   const emprestimoService = new EmprestimoService({
     emprestimoRepository,
-    livroRepository,
-    usuarioRepository,
     transactionManager,
   });
 

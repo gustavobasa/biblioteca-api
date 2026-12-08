@@ -76,7 +76,7 @@ describe('EmprestimoService', () => {
     tx = criarRepositorios();
     transactionManager = { executar: jest.fn((trabalho) => trabalho(tx)) };
     service = new EmprestimoService({
-      ...repos,
+      emprestimoRepository: repos.emprestimoRepository,
       transactionManager,
       relogio: () => new Date(AGORA),
     });
@@ -109,8 +109,8 @@ describe('EmprestimoService', () => {
         dataDevolucao: null,
       });
       expect(emprestimo.dataEmprestimo).toEqual(AGORA);
-      // nenhuma escrita fora da transação
-      expect(repos.livroRepository.decrementarEstoque).not.toHaveBeenCalled();
+      expect(tx.livroRepository.decrementarEstoque).toHaveBeenCalledWith(10);
+      expect(tx.emprestimoRepository.criar).toHaveBeenCalledTimes(1);
       expect(repos.emprestimoRepository.criar).not.toHaveBeenCalled();
     });
 
@@ -239,7 +239,6 @@ describe('EmprestimoService', () => {
       await expect(service.emprestar({ livroId: 10, usuarioId: 1 })).rejects.toBe(falha);
       // o decremento aconteceu na MESMA transação que falhou -> será revertido
       expect(tx.livroRepository.decrementarEstoque).toHaveBeenCalledTimes(1);
-      expect(repos.livroRepository.decrementarEstoque).not.toHaveBeenCalled();
     });
 
     it('propaga falha da própria transação', async () => {
@@ -329,7 +328,7 @@ describe('EmprestimoService', () => {
     const prepararDevolucao = (emprestimo = novoEmprestimo()) => {
       tx.emprestimoRepository.buscarPorId.mockResolvedValue(emprestimo);
       tx.emprestimoRepository.registrarDevolucao.mockResolvedValue(true);
-      tx.livroRepository.incrementarEstoque.mockResolvedValue(undefined);
+      tx.livroRepository.incrementarEstoque.mockResolvedValue(true);
     };
 
     it('registra a devolução, a data e o status DEVOLVIDO na mesma transação', async () => {
@@ -356,7 +355,6 @@ describe('EmprestimoService', () => {
       await service.devolver(50);
 
       expect(tx.livroRepository.incrementarEstoque).toHaveBeenCalledWith(10);
-      expect(repos.livroRepository.incrementarEstoque).not.toHaveBeenCalled();
     });
 
     it('bloqueia devolução duplicada sem mexer no estoque', async () => {
@@ -391,6 +389,14 @@ describe('EmprestimoService', () => {
 
       await expect(service.devolver(999)).rejects.toThrow(NotFoundError);
       expect(tx.livroRepository.incrementarEstoque).not.toHaveBeenCalled();
+    });
+
+    it('recusa a devolução quando o saldo está no limite máximo', async () => {
+      prepararDevolucao();
+      tx.livroRepository.incrementarEstoque.mockResolvedValue(false);
+
+      await expect(service.devolver(50)).rejects.toThrow(/estoque.*limite máximo/);
+      expect(tx.emprestimoRepository.registrarDevolucao).toHaveBeenCalledTimes(1);
     });
 
     it('propaga falha ao devolver o exemplar para a transação desfazer a devolução', async () => {

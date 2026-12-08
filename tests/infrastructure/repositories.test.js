@@ -71,6 +71,14 @@ describe('prismaErrorTranslator', () => {
     expect(traduzirErroPrisma(erroPrisma('P2025'), mensagens)).toBeInstanceOf(NotFoundError);
   });
 
+  it.each(['P2002', 'P2003', 'P2025'])(
+    'propaga %s quando a operação não prevê esse erro',
+    (code) => {
+      const original = erroPrisma(code);
+      expect(traduzirErroPrisma(original)).toBe(original);
+    },
+  );
+
   it('erros desconhecidos são repassados sem alteração', () => {
     const original = new Error('falha de conexão');
     expect(traduzirErroPrisma(original, mensagens)).toBe(original);
@@ -173,15 +181,37 @@ describe('LivroRepository', () => {
     await expect(repositorio.decrementarEstoque(1)).resolves.toBe(false);
   });
 
-  it('incrementarEstoque usa incremento atômico', async () => {
-    db.livro.update.mockResolvedValue(registroLivro);
+  it('incrementarEstoque usa incremento atômico abaixo do limite máximo', async () => {
+    db.livro.updateMany.mockResolvedValue({ count: 1 });
 
-    await repositorio.incrementarEstoque(1);
-
-    expect(db.livro.update).toHaveBeenCalledWith({
-      where: { id: 1 },
+    await expect(repositorio.incrementarEstoque(1)).resolves.toBe(true);
+    expect(db.livro.updateMany).toHaveBeenCalledWith({
+      where: { id: 1, quantidadeDisponivel: { lt: 2147483647 } },
       data: { quantidadeDisponivel: { increment: 1 } },
     });
+    expect(db.livro.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('incrementarEstoque devolve false quando o livro existe e o saldo não pode aumentar', async () => {
+    db.livro.updateMany.mockResolvedValue({ count: 0 });
+    db.livro.findUnique.mockResolvedValue({ id: 1 });
+
+    await expect(repositorio.incrementarEstoque(1)).resolves.toBe(false);
+    expect(db.livro.findUnique).toHaveBeenCalledWith({ where: { id: 1 }, select: { id: true } });
+  });
+
+  it('incrementarEstoque distingue saldo no limite de livro inexistente', async () => {
+    db.livro.updateMany.mockResolvedValue({ count: 0 });
+    db.livro.findUnique.mockResolvedValue(null);
+
+    await expect(repositorio.incrementarEstoque(9)).rejects.toThrow(NotFoundError);
+  });
+
+  it('incrementarEstoque propaga falhas inesperadas de escrita', async () => {
+    const falha = erroPrisma('P2003');
+    db.livro.updateMany.mockRejectedValue(falha);
+
+    await expect(repositorio.incrementarEstoque(1)).rejects.toBe(falha);
   });
 });
 
@@ -324,10 +354,11 @@ describe('EmprestimoRepository', () => {
     });
   });
 
-  it('criar com livro/usuário inexistente (P2003) -> BusinessRuleError', async () => {
-    db.emprestimo.create.mockRejectedValue(erroPrisma('P2003'));
+  it('propaga P2003 na inserção, pois o serviço já verifica livro e usuário dentro da transação', async () => {
+    const falha = erroPrisma('P2003');
+    db.emprestimo.create.mockRejectedValue(falha);
 
-    await expect(repositorio.criar(registroEmprestimo)).rejects.toThrow(BusinessRuleError);
+    await expect(repositorio.criar(registroEmprestimo)).rejects.toBe(falha);
   });
 
   it('registrarDevolucao usa UPDATE condicional (só se ainda não devolvido)', async () => {

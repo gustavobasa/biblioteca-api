@@ -9,19 +9,15 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { pathToFileURL } = require('node:url');
 const request = require('supertest');
 const { PrismaClient } = require('@prisma/client');
 
 const RAIZ = path.join(__dirname, '..', '..');
 const PRISMA_CLI = path.join(RAIZ, 'node_modules', '.bin', 'prisma');
 
-const pastaTemporaria = fs.mkdtempSync(path.join(os.tmpdir(), 'biblioteca-api-test-'));
-const urlOriginal = process.env.DATABASE_URL;
-process.env.DATABASE_URL = `file:${path.join(pastaTemporaria, 'test.db')}`;
-
 const createApp = require('../../src/app');
 const buildContainer = require('../../src/container');
-const PrismaClientSingleton = require('../../src/infrastructure/database/prismaClient');
 const PrismaTransactionManager = require('../../src/infrastructure/database/PrismaTransactionManager');
 const LivroRepository = require('../../src/infrastructure/repositories/LivroRepository');
 const UsuarioRepository = require('../../src/infrastructure/repositories/UsuarioRepository');
@@ -33,31 +29,44 @@ jest.setTimeout(30000);
 const DIA = 24 * 60 * 60 * 1000;
 
 describe('Integração com SQLite', () => {
+  let pastaTemporaria;
+  let databaseUrl;
   let prisma;
   let app;
   let controllers;
   let sequencia = 0;
 
   beforeAll(() => {
-    // Trava de segurança: os testes apagam dados, então só rodam no banco temporário.
-    if (!process.env.DATABASE_URL.includes(pastaTemporaria)) {
-      throw new Error('Os testes de integração só podem rodar no banco temporário');
+    pastaTemporaria = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), 'biblioteca-api-test-')),
+    );
+    const caminhoBanco = path.resolve(pastaTemporaria, 'test.db');
+    if (path.dirname(caminhoBanco) !== pastaTemporaria || fs.existsSync(caminhoBanco)) {
+      throw new Error('O banco de integração deve ser criado dentro do diretório temporário');
     }
+    databaseUrl = pathToFileURL(caminhoBanco).href;
+
+    // O ambiente da suíte não é alterado. A CLI e o cliente usam a mesma URL explícita.
     execFileSync(PRISMA_CLI, ['migrate', 'deploy'], {
       cwd: RAIZ,
-      env: { ...process.env },
+      env: { ...process.env, DATABASE_URL: databaseUrl },
       stdio: 'pipe',
     });
-    prisma = PrismaClientSingleton.getInstance();
-    controllers = buildContainer();
+    if (fs.realpathSync(caminhoBanco) !== caminhoBanco) {
+      throw new Error('O banco de integração deve ser um arquivo no diretório temporário');
+    }
+
+    prisma = new PrismaClient({ datasourceUrl: databaseUrl });
+    controllers = buildContainer(prisma);
     app = createApp(controllers);
   });
 
   afterAll(async () => {
-    await PrismaClientSingleton.disconnect();
-    fs.rmSync(pastaTemporaria, { recursive: true, force: true });
-    if (urlOriginal === undefined) delete process.env.DATABASE_URL;
-    else process.env.DATABASE_URL = urlOriginal;
+    try {
+      await prisma?.$disconnect();
+    } finally {
+      if (pastaTemporaria) fs.rmSync(pastaTemporaria, { recursive: true, force: true });
+    }
   });
 
   beforeEach(async () => {
@@ -211,7 +220,7 @@ describe('Integração com SQLite', () => {
       };
     };
     const service = new EmprestimoService({
-      ...criarRepositoriosComFalha(prisma),
+      emprestimoRepository: new EmprestimoRepository(prisma),
       transactionManager: new PrismaTransactionManager(prisma, criarRepositoriosComFalha),
     });
 
@@ -291,16 +300,16 @@ describe('Integração com SQLite', () => {
       const livro = await criarLivro(3);
       const isbn = '9781111111111';
 
-      await request(app)
+      const criacao = await request(app)
         .post('/livros')
-        .send({ titulo: 'Inválido', autor: 'Autor', isbn, quantidadeDisponivel: valor })
-        .expect(400);
+        .send({ titulo: 'Inválido', autor: 'Autor', isbn, quantidadeDisponivel: valor });
+      expect(criacao.status).toBe(400);
       expect(await prisma.livro.count({ where: { isbn } })).toBe(0);
 
-      await request(app)
+      const alteracao = await request(app)
         .put(`/livros/${livro.id}`)
-        .send({ titulo: 'Inválido', quantidadeDisponivel: valor })
-        .expect(400);
+        .send({ titulo: 'Inválido', quantidadeDisponivel: valor });
+      expect(alteracao.status).toBe(400);
       expect(await prisma.livro.findUnique({ where: { id: livro.id } })).toMatchObject({
         titulo: livro.titulo,
         quantidadeDisponivel: 3,
@@ -390,7 +399,7 @@ describe('Integração com SQLite', () => {
   it('retorna 503 sem gravar empréstimo com o SQLite ocupado por outro escritor', async () => {
     const livro = await criarLivro(1);
     const usuario = await criarUsuario();
-    const escritor = new PrismaClient({ datasourceUrl: process.env.DATABASE_URL });
+    const escritor = new PrismaClient({ datasourceUrl: databaseUrl });
     let sinalizarEscrita;
     let liberarEscrita;
     const gravou = new Promise((resolve) => {

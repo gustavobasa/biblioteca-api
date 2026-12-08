@@ -35,4 +35,17 @@ class BusinessRuleError extends AppError {
   }
 }
 
-module.exports = { AppError, NotFoundError, ValidationError, BusinessRuleError };
+/** 503: o banco está temporariamente ocupado. */
+class PersistenceUnavailableError extends AppError {
+  constructor() {
+    super('Banco de dados temporariamente indisponível', 503);
+  }
+}
+
+module.exports = {
+  AppError,
+  NotFoundError,
+  ValidationError,
+  BusinessRuleError,
+  PersistenceUnavailableError,
+};
