@@ -10,6 +10,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const request = require('supertest');
+const { PrismaClient } = require('@prisma/client');
 
 const RAIZ = path.join(__dirname, '..', '..');
 const PRISMA_CLI = path.join(RAIZ, 'node_modules', '.bin', 'prisma');
@@ -34,6 +35,7 @@ const DIA = 24 * 60 * 60 * 1000;
 describe('Integração com SQLite', () => {
   let prisma;
   let app;
+  let controllers;
   let sequencia = 0;
 
   beforeAll(() => {
@@ -47,7 +49,8 @@ describe('Integração com SQLite', () => {
       stdio: 'pipe',
     });
     prisma = PrismaClientSingleton.getInstance();
-    app = createApp(buildContainer());
+    controllers = buildContainer();
+    app = createApp(controllers);
   });
 
   afterAll(async () => {
@@ -62,6 +65,8 @@ describe('Integração com SQLite', () => {
     await prisma.livro.deleteMany();
     await prisma.usuario.deleteMany();
   });
+
+  afterEach(() => jest.restoreAllMocks());
 
   const criarLivro = async (quantidadeDisponivel) => {
     sequencia += 1;
@@ -169,6 +174,9 @@ describe('Integração com SQLite', () => {
     );
 
     expect(respostas.filter((r) => r.status === 201)).toHaveLength(3);
+    const recusas = respostas.filter((r) => r.status === 400);
+    expect(recusas).toHaveLength(3);
+    for (const recusa of recusas) expect(recusa.body.erro).toMatch(/limite de 3/);
     expect(await prisma.emprestimo.count({ where: { usuarioId: aluno.id } })).toBe(3);
     expect(await estoque(livro.id)).toBe(7);
   });
@@ -275,5 +283,281 @@ describe('Integração com SQLite', () => {
     expect((await request(app).delete(`/livros/${livro.id}`)).status).toBe(200);
     expect((await request(app).delete(`/usuarios/${usuario.id}`)).status).toBe(200);
     expect((await request(app).get(`/livros/${livro.id}`)).status).toBe(404);
+  });
+
+  it.each([-1, 1.5, 2147483648])(
+    'rejeita estoque %s sem gravar no POST ou no PUT',
+    async (valor) => {
+      const livro = await criarLivro(3);
+      const isbn = '9781111111111';
+
+      await request(app)
+        .post('/livros')
+        .send({ titulo: 'Inválido', autor: 'Autor', isbn, quantidadeDisponivel: valor })
+        .expect(400);
+      expect(await prisma.livro.count({ where: { isbn } })).toBe(0);
+
+      await request(app)
+        .put(`/livros/${livro.id}`)
+        .send({ titulo: 'Inválido', quantidadeDisponivel: valor })
+        .expect(400);
+      expect(await prisma.livro.findUnique({ where: { id: livro.id } })).toMatchObject({
+        titulo: livro.titulo,
+        quantidadeDisponivel: 3,
+      });
+      await request(app).get('/livros').expect(200);
+    },
+  );
+
+  it('aceita estoque máximo e reverte a devolução que ultrapassaria esse saldo', async () => {
+    const maximo = 2147483647;
+    const livro = await criarLivro(maximo);
+    const usuario = await criarUsuario();
+    expect(await estoque(livro.id)).toBe(maximo);
+    const { body: emprestimo } = await request(app)
+      .post('/emprestimos')
+      .send({ livroId: livro.id, usuarioId: usuario.id })
+      .expect(201);
+    expect(await estoque(livro.id)).toBe(maximo - 1);
+    await request(app)
+      .put(`/livros/${livro.id}`)
+      .send({ quantidadeDisponivel: maximo })
+      .expect(200);
+
+    const recusa = await request(app).put(`/emprestimos/${emprestimo.id}/devolucao`).expect(400);
+    expect(recusa.body.erro).toMatch(/estoque.*limite máximo/);
+    expect(await estoque(livro.id)).toBe(maximo);
+    expect(await prisma.emprestimo.findUnique({ where: { id: emprestimo.id } })).toMatchObject({
+      status: 'ATIVO',
+      dataDevolucao: null,
+    });
+
+    await request(app)
+      .put(`/livros/${livro.id}`)
+      .send({ quantidadeDisponivel: maximo - 1 })
+      .expect(200);
+    await request(app).put(`/emprestimos/${emprestimo.id}/devolucao`).expect(200);
+    expect(await estoque(livro.id)).toBe(maximo);
+  });
+
+  it('reverte uma devolução quando a escrita de estoque falha e retorna erro genérico', async () => {
+    const livro = await criarLivro(1);
+    const usuario = await criarUsuario();
+    const { body: emprestimo } = await request(app)
+      .post('/emprestimos')
+      .send({ livroId: livro.id, usuarioId: usuario.id })
+      .expect(201);
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    await prisma.$executeRaw`CREATE TRIGGER falha_devolucao
+      BEFORE UPDATE OF quantidadeDisponivel ON Livro
+      BEGIN SELECT RAISE(ABORT, 'falha de estoque de teste'); END`;
+    try {
+      const resposta = await request(app).put(`/emprestimos/${emprestimo.id}/devolucao`);
+      expect(await estoque(livro.id)).toBe(0);
+      expect(await prisma.emprestimo.findUnique({ where: { id: emprestimo.id } })).toMatchObject({
+        status: 'ATIVO',
+        dataDevolucao: null,
+      });
+      expect(resposta.status).toBe(500);
+      expect(resposta.body).toEqual({ erro: 'Erro interno do servidor' });
+      expect(log).toHaveBeenCalled();
+    } finally {
+      await prisma.$executeRaw`DROP TRIGGER falha_devolucao`;
+    }
+  });
+
+  it('reverte uma inserção rejeitada pelo SQLite sem classificar a falha como vínculo ausente', async () => {
+    const livro = await criarLivro(1);
+    const usuario = await criarUsuario();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    await prisma.$executeRaw`CREATE TRIGGER falha_emprestimo
+      BEFORE INSERT ON Emprestimo
+      BEGIN SELECT RAISE(ABORT, 'falha de inserção de teste'); END`;
+    try {
+      const resposta = await request(app).post('/emprestimos').send({
+        livroId: livro.id,
+        usuarioId: usuario.id,
+      });
+      expect(await estoque(livro.id)).toBe(1);
+      expect(await prisma.emprestimo.count()).toBe(0);
+      expect(resposta.status).toBe(500);
+      expect(resposta.body).toEqual({ erro: 'Erro interno do servidor' });
+    } finally {
+      await prisma.$executeRaw`DROP TRIGGER falha_emprestimo`;
+    }
+  });
+
+  it('retorna 503 sem gravar empréstimo com o SQLite ocupado por outro escritor', async () => {
+    const livro = await criarLivro(1);
+    const usuario = await criarUsuario();
+    const escritor = new PrismaClient({ datasourceUrl: process.env.DATABASE_URL });
+    let sinalizarEscrita;
+    let liberarEscrita;
+    const gravou = new Promise((resolve) => {
+      sinalizarEscrita = resolve;
+    });
+    const aguardarLiberacao = new Promise((resolve) => {
+      liberarEscrita = resolve;
+    });
+    const escrita = escritor.$transaction(
+      async (tx) => {
+        await tx.livro.update({
+          where: { id: livro.id },
+          data: { titulo: 'Escritor independente' },
+        });
+        sinalizarEscrita();
+        await aguardarLiberacao;
+      },
+      { timeout: 12000 },
+    );
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    let resposta;
+    try {
+      await Promise.race([gravou, escrita]);
+      resposta = await request(app).post('/emprestimos').send({
+        livroId: livro.id,
+        usuarioId: usuario.id,
+      });
+    } finally {
+      liberarEscrita();
+      try {
+        await escrita;
+      } finally {
+        await escritor.$disconnect();
+      }
+    }
+
+    expect(await estoque(livro.id)).toBe(1);
+    expect(await prisma.emprestimo.count()).toBe(0);
+    expect(resposta.status).toBe(503);
+    expect(resposta.body).toEqual({ erro: expect.stringMatching(/temporariamente indisponível/) });
+    await request(app)
+      .post('/emprestimos')
+      .send({ livroId: livro.id, usuarioId: usuario.id })
+      .expect(201);
+  });
+
+  it.each(['empréstimo', 'devolução'])(
+    'PUT parcial preserva o estoque após %s intercalado',
+    async (operacao) => {
+      const livro = await criarLivro(2);
+      const usuario = await criarUsuario();
+      const emprestar = () =>
+        request(app)
+          .post('/emprestimos')
+          .send({
+            livroId: livro.id,
+            usuarioId: usuario.id,
+          })
+          .expect(201);
+      const anterior = operacao === 'devolução' ? (await emprestar()).body : undefined;
+
+      const service = controllers.livroController.livroService;
+      const buscar = service.buscarPorId.bind(service);
+      let sinalizarLeitura;
+      let liberarLeitura;
+      const leu = new Promise((resolve) => {
+        sinalizarLeitura = resolve;
+      });
+      const aguardarLiberacao = new Promise((resolve) => {
+        liberarLeitura = resolve;
+      });
+      jest.spyOn(service, 'buscarPorId').mockImplementationOnce(async (id) => {
+        const resultado = await buscar(id);
+        sinalizarLeitura();
+        await aguardarLiberacao;
+        return resultado;
+      });
+      const atualizacao = request(app)
+        .put(`/livros/${livro.id}`)
+        .send({ titulo: 'Novo título' })
+        .then((res) => res);
+      try {
+        await Promise.race([leu, atualizacao]);
+        if (anterior) await request(app).put(`/emprestimos/${anterior.id}/devolucao`).expect(200);
+        else await emprestar();
+      } finally {
+        liberarLeitura();
+        const resposta = await atualizacao;
+        expect(resposta.status).toBe(200);
+        expect(resposta.body.titulo).toBe('Novo título');
+      }
+      expect(await estoque(livro.id)).toBe(anterior ? 2 : 1);
+    },
+  );
+
+  it.each(['ATIVO', 'ATRASADO'])(
+    'calcula o status pelo prazo mesmo quando persistido como %s',
+    async (status) => {
+      const livro = await criarLivro(5);
+      const usuario = await criarUsuario();
+      const outroUsuario = await criarUsuario();
+      const prazo = new Date('2027-01-08T12:00:00Z');
+      const emprestimo = await prisma.emprestimo.create({
+        data: {
+          livroId: livro.id,
+          usuarioId: usuario.id,
+          status,
+          dataDevolucaoPrevista: prazo,
+          dataEmprestimo: new Date(prazo.getTime() - 7 * DIA),
+        },
+      });
+      const relogio = jest.spyOn(controllers.emprestimoController.emprestimoService, 'relogio');
+      const ids = async (query) => {
+        const { body } = await request(app).get(`/emprestimos${query}`).expect(200);
+        return body.map((item) => item.id);
+      };
+
+      for (const diferenca of [-1, 0, 1]) {
+        relogio.mockReturnValue(new Date(prazo.getTime() + diferenca));
+        const efetivo = diferenca > 0 ? 'ATRASADO' : 'ATIVO';
+        const { body: lista } = await request(app).get('/emprestimos').expect(200);
+        const { body: detalhe } = await request(app)
+          .get(`/emprestimos/${emprestimo.id}`)
+          .expect(200);
+        expect(lista).toEqual([detalhe]);
+        expect(detalhe.status).toBe(efetivo);
+        expect(await ids('?status=ATIVO')).toEqual(diferenca > 0 ? [] : [emprestimo.id]);
+        expect(await ids('?status=ATRASADO')).toEqual(diferenca > 0 ? [emprestimo.id] : []);
+        expect(await ids(`?status=${efetivo}&usuarioId=${usuario.id}`)).toEqual([emprestimo.id]);
+        expect(await ids(`?status=${efetivo}&usuarioId=${outroUsuario.id}`)).toEqual([]);
+        expect(await ids('?status=DEVOLVIDO')).toEqual([]);
+      }
+
+      const bloqueio = await request(app)
+        .post('/emprestimos')
+        .send({
+          livroId: livro.id,
+          usuarioId: usuario.id,
+        })
+        .expect(400);
+      expect(bloqueio.body.erro).toMatch(/atraso/);
+      expect(await prisma.emprestimo.findUnique({ where: { id: emprestimo.id } })).toMatchObject({
+        status,
+      });
+      relogio.mockReturnValue(prazo);
+      await request(app)
+        .post('/emprestimos')
+        .send({ livroId: livro.id, usuarioId: usuario.id })
+        .expect(201);
+    },
+  );
+
+  it('preserva a proteção contra exclusão depois da devolução do último empréstimo', async () => {
+    const livro = await criarLivro(1);
+    const usuario = await criarUsuario();
+    const { body: emprestimo } = await request(app)
+      .post('/emprestimos')
+      .send({ livroId: livro.id, usuarioId: usuario.id })
+      .expect(201);
+    await request(app).put(`/emprestimos/${emprestimo.id}/devolucao`).expect(200);
+
+    for (const recurso of [`/livros/${livro.id}`, `/usuarios/${usuario.id}`]) {
+      const resposta = await request(app).delete(recurso).expect(400);
+      expect(resposta.body.erro).toMatch(/empréstimos registrados/);
+      await request(app).get(recurso).expect(200);
+    }
+    expect(await prisma.emprestimo.count()).toBe(1);
   });
 });
