@@ -9,12 +9,20 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { pathToFileURL } = require('node:url');
 const request = require('supertest');
 const { PrismaClient } = require('@prisma/client');
 
 const RAIZ = path.join(__dirname, '..', '..');
-const PRISMA_CLI = path.join(RAIZ, 'node_modules', '.bin', 'prisma');
+// A CLI do Prisma é executada direto pelo Node. Assim funciona no Windows,
+// onde node_modules/.bin/prisma é um script de shell que execFileSync não executa.
+const PRISMA_CLI = require.resolve('prisma/build/index.js');
+
+/**
+ * URL do SQLite no formato aceito pelo Prisma em qualquer sistema:
+ * "file:" + caminho absoluto com barras normais (ex.: file:C:/Temp/test.db).
+ * O formato file:///C:/... do pathToFileURL não é aceito pelo Prisma no Windows.
+ */
+const urlSqlite = (caminho) => `file:${caminho.split(path.sep).join('/')}`;
 
 const createApp = require('../../src/app');
 const buildContainer = require('../../src/container');
@@ -44,10 +52,10 @@ describe('Integração com SQLite', () => {
     if (path.dirname(caminhoBanco) !== pastaTemporaria || fs.existsSync(caminhoBanco)) {
       throw new Error('O banco de integração deve ser criado dentro do diretório temporário');
     }
-    databaseUrl = pathToFileURL(caminhoBanco).href;
+    databaseUrl = urlSqlite(caminhoBanco);
 
     // O ambiente da suíte não é alterado. A CLI e o cliente usam a mesma URL explícita.
-    execFileSync(PRISMA_CLI, ['migrate', 'deploy'], {
+    execFileSync(process.execPath, [PRISMA_CLI, 'migrate', 'deploy'], {
       cwd: RAIZ,
       env: { ...process.env, DATABASE_URL: databaseUrl },
       stdio: 'pipe',
