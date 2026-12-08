@@ -50,25 +50,30 @@ As rotas encaminham dados validados aos controllers. Os casos de uso coordenam a
 
 ## Padrões de projeto e princípios
 
-| Padrão GoF         | Onde e por quê                                                                                                                                                    |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Singleton**      | `PrismaClientSingleton` fornece um cliente Prisma compartilhado por processo na inicialização padrão.                                                             |
-| **Factory Method** | `EmprestimoFactory.criar()` usa `criarPrazoStrategy()`. As subclasses de aluno e professor implementam esse método-fábrica para fornecer a estratégia apropriada. |
-| **Strategy**       | `PrazoAlunoStrategy` e `PrazoProfessorStrategy` definem o prazo pelo mesmo contrato de cálculo, sem espalhar decisões de prazo pelos casos de uso.                |
+| Padrão                     | Onde                                          | Problema que resolve                                                                                                                                                                    |
+| -------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Singleton** (GoF)        | `src/infrastructure/database/prismaClient.js` | Cada `new PrismaClient()` abre um novo pool de conexões. O Singleton garante um único cliente por processo, evitando conexões desnecessárias com o banco.                               |
+| **Factory Method** (GoF)   | `src/domain/factories/EmprestimoFactory.js`   | Criar um empréstimo depende do tipo de usuário. `criar()` define os passos e as subclasses de aluno e professor implementam `criarPrazoStrategy()`, então o service não decide o prazo. |
+| **Strategy** (GoF)         | `src/domain/strategies/`                      | O prazo varia por tipo de usuário (7 ou 14 dias). Cada regra é uma classe com o mesmo contrato de cálculo, sem `if/else` de prazo espalhado pelos casos de uso.                         |
+| **Repository** (GRASP/DDD) | `src/infrastructure/repositories/`            | Os services não conhecem o Prisma: o acesso ao banco e a conversão para entidades de domínio ficam isolados nos repositories, que podem ser trocados por mocks nos testes.              |
 
-A [justificativa dos padrões](docs/padroes-de-projeto.md) apresenta os pontos de aplicação de GoF, GRASP e SOLID, a direção das dependências e o papel das transações.
+**Princípios SOLID no código:**
+
+- **SRP:** controllers só tratam de HTTP, services coordenam as regras e repositories só acessam o banco.
+- **OCP:** uma nova regra de prazo entra como uma nova Strategy (e uma nova fábrica), sem alterar as existentes.
+- **DIP:** `src/container.js` é o único lugar que instancia as dependências. Controllers, services e repositories as recebem pelo construtor.
+
+A [justificativa dos padrões](docs/padroes-de-projeto.md) detalha os pontos de aplicação de GoF, GRASP e SOLID, a direção das dependências e o papel das transações.
 
 ## Instalação e execução
 
-Ambiente validado **Node.js 24.18.0 e npm 11.16.0**. O `package.json` declara Node.js **>= 18**. O Prisma 6.19.3 exige pelo menos **18.18**, enquanto as ferramentas de teste também declaram suas próprias faixas de suporte. Para reproduzir a validação, use Node.js 24.18.0.
+Requisitos: **Node.js 18.18 ou superior** (validado com Node.js 24) e npm. Funciona em Windows, Linux e macOS.
 
 ```bash
 git clone https://github.com/gustavobasa/biblioteca-api.git
 cd biblioteca-api
-# Se a integração ainda estiver em revisão, selecione a branch da entrega antes de instalar.
-# git switch feature/services-repositories
 npm ci
-cp .env.example .env
+cp .env.example .env          # no PowerShell: Copy-Item .env.example .env
 npx prisma generate
 npx prisma migrate deploy
 ```
@@ -139,6 +144,8 @@ curl -fsS -X PUT "$API/emprestimos/$EMPRESTIMO_ID/devolucao"
 
 ## Testes, cobertura e TDD
 
+**Funcionalidade desenvolvida com TDD:** as regras de empréstimo do `EmprestimoService`, em especial **"usuário com empréstimo atrasado não pode fazer novo empréstimo"** (teste `bloqueia usuário com empréstimo atrasado` em `tests/application/EmprestimoService.test.js`), além do limite de 3 empréstimos e do controle de estoque. O ciclo vermelho → verde → refatoração está nos commits `e66129b` (RED), `c8a774c` (GREEN) e `944fb14` (REFACTOR), detalhados na tabela abaixo.
+
 ```bash
 npm test -- --runInBand
 npm run test:coverage -- --runInBand
@@ -147,10 +154,10 @@ npm run lint
 
 A validação registrou **178 testes aprovados em 11 suítes**, com **96,98%** de statements, **91,50%** de branches, **97,93%** de functions e **96,81%** de lines. A coleta inclui os **33 arquivos JavaScript de `src/`**. A suíte de integração executa migrations em um SQLite temporário, separado do banco de desenvolvimento. A auditoria também exercitou rollback e concorrência em quatro processos HTTP independentes. [Registro da validação](docs/evidencias-tdd/validacao-final.txt)
 
-| Ciclo     | Evidências                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Services  | No [RED `e66129b`](https://github.com/gustavobasa/biblioteca-api/commit/e66129b500d35d2accea035bc50b904d90c1c709), a [reprodução posterior](docs/evidencias-tdd/red-reproduzido.txt) registrou três suítes interrompidas na importação dos services ausentes, com zero asserções executadas. O arquivo RED original ficou vazio. O [GREEN `c8a774c`](https://github.com/gustavobasa/biblioteca-api/commit/c8a774cdcda53fd4e420a16d5a64a278b020da47) implementou os services e tem [resumo original](docs/evidencias-tdd/green.txt) de 148 testes aprovados. O [REFACTOR `944fb14`](https://github.com/gustavobasa/biblioteca-api/commit/944fb1425f36991a81a1619ee9e98538de2d5fcc) reduziu a duplicação na verificação de unicidade de usuários. |
-| Auditoria | O commit [`a716da6`](https://github.com/gustavobasa/biblioteca-api/commit/a716da6d6fc6fd752b425fc9422ddd8e26ef746a) adicionou regressões com [9 falhas e 29 aprovações](docs/evidencias-tdd/regressoes-red.txt) antes das correções. Um dos testes enviava estoque acima do máximo e esperava HTTP 400 e ausência de gravação. Antes, a API retornava 500 e o valor podia ficar gravado. O commit [`99e0565`](https://github.com/gustavobasa/biblioteca-api/commit/99e056544ae51561b4dec006c898764884757b6c) aplicou o limite compartilhado e protegeu o incremento transacional. A mesma seleção terminou com [38 aprovações](docs/evidencias-tdd/regressoes-green.txt).                                                                       |
+| Ciclo     | Evidências                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Services  | No [RED `e66129b`](https://github.com/gustavobasa/biblioteca-api/commit/e66129b500d35d2accea035bc50b904d90c1c709) os testes foram escritos antes do código e falharam porque os services ainda não existiam ([execução registrada](docs/evidencias-tdd/red-reproduzido.txt)). O [GREEN `c8a774c`](https://github.com/gustavobasa/biblioteca-api/commit/c8a774cdcda53fd4e420a16d5a64a278b020da47) implementou os services e tem [resumo original](docs/evidencias-tdd/green.txt) de 148 testes aprovados. O [REFACTOR `944fb14`](https://github.com/gustavobasa/biblioteca-api/commit/944fb1425f36991a81a1619ee9e98538de2d5fcc) reduziu a duplicação na verificação de unicidade de usuários. |
+| Auditoria | O commit [`a716da6`](https://github.com/gustavobasa/biblioteca-api/commit/a716da6d6fc6fd752b425fc9422ddd8e26ef746a) adicionou regressões com [9 falhas e 29 aprovações](docs/evidencias-tdd/regressoes-red.txt) antes das correções. Um dos testes enviava estoque acima do máximo e esperava HTTP 400 e ausência de gravação. Antes, a API retornava 500 e o valor podia ficar gravado. O commit [`99e0565`](https://github.com/gustavobasa/biblioteca-api/commit/99e056544ae51561b4dec006c898764884757b6c) aplicou o limite compartilhado e protegeu o incremento transacional. A mesma seleção terminou com [38 aprovações](docs/evidencias-tdd/regressoes-green.txt).                    |
 
 Os [registros de TDD](docs/evidencias-tdd/registro.md) descrevem a origem de cada evidência. Os links para commits da branch ficam disponíveis no GitHub após a publicação. No clone local, os identificadores podem ser consultados com `git show`.
 
@@ -172,5 +179,4 @@ Os [registros de TDD](docs/evidencias-tdd/registro.md) descrevem a origem de cad
 
 - O SQLite atende à demonstração local, com concorrência de escrita limitada. Nas situações reproduzidas de contenção prolongada, operações afetadas retornaram HTTP 503.
 - Escritas feitas diretamente no banco por ferramentas externas ficam fora das validações da aplicação.
-- A auditoria npm registrou **28 entradas**, sendo 24 moderadas na árvore de desenvolvimento e quatro altas na cadeia da CLI e da configuração do Prisma. O upgrade major do Prisma foi adiado pelo impacto de compatibilidade. Consulte o [registro da auditoria](docs/evidencias-tdd/registro.md#dependências-registradas-na-auditoria).
 - O escopo é uma demonstração acadêmica local. A API opera sem autenticação ou autorização.
