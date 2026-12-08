@@ -13,6 +13,12 @@ As reproduções registram trechos dos logs reais. Foram omitidos trechos redund
 
 Na primeira tentativa do ensaio com quatro processos desta etapa, o caso de limite reutilizou um usuário que já podia ter empréstimo do caso de estoque, e a contagem esperada falhou. A execução registrada usa um usuário exclusivo para o caso de limite e outro arquivo SQLite. O teste provocou uma contenção de cerca de cinco segundos e verificou 503 no empréstimo, na devolução e no ajuste de livro, seguido de recuperação após liberar a escrita.
 
+## Verificações complementares
+
+O Swagger foi regenerado duas vezes com resultado idêntico. Foram verificadas 14 operações e 64 referências internas do OpenAPI 3.0, além do carregamento da interface e do JavaScript de inicialização por HTTP. O relatório LCOV contém os 33 arquivos JavaScript de `src`. A inicialização de `server.js` foi exercitada separadamente via `npm start`.
+
+O SHA-256 de `prisma/dev.db` permaneceu `4cce38b2254202913168bfe584361d99451752f1c6159912e06cc4a4e9c9b433`. A verificação de integridade e a busca por saldos incompatíveis foram executadas sobre uma cópia temporária, com resultado `ok` e zero registros fora da faixa.
+
 ## Dependências registradas na auditoria
 
 O `npm audit` apontou 28 entradas, sendo 24 moderadas e quatro altas. As 24 moderadas saíram da seleção `--omit=dev` e envolviam ferramentas como Jest, ESLint, Nodemon e Swagger Autogen. As quatro altas permaneceram por causa da cadeia `@prisma/client → prisma → @prisma/config → deepmerge-ts/effect`. A CLI aparece por um peer opcional de `@prisma/client`. Essa cadeia estava instalada, porém ficou fora do caminho HTTP observado na auditoria.

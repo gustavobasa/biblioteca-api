@@ -5,8 +5,8 @@ Test Suites: 11 passed, 11 total
 Tests:       178 passed, 178 total
 
 npm run test:coverage -- --runInBand
-File                             | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
-All files                        |   96.98 |     91.5 |   97.93 |   96.81 |                   
+File                             | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+All files                        |   96.98 |     91.5 |   97.93 |   96.81 |
 Test Suites: 11 passed, 11 total
 Tests:       178 passed, 178 total
 
