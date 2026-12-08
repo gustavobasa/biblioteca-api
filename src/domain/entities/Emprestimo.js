@@ -47,10 +47,10 @@ class Emprestimo {
     return !this.estaDevolvido() && hoje > this.dataDevolucaoPrevista;
   }
 
-  /** Atualiza o status para ATRASADO quando o prazo venceu. */
+  /** Recalcula o status de um empréstimo pendente sem alterar os devolvidos. */
   atualizarStatus(hoje = new Date()) {
-    if (this.estaAtrasado(hoje)) {
-      this.status = StatusEmprestimo.ATRASADO;
+    if (!this.estaDevolvido()) {
+      this.status = this.estaAtrasado(hoje) ? StatusEmprestimo.ATRASADO : StatusEmprestimo.ATIVO;
     }
     return this.status;
   }

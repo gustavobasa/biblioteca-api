@@ -1,0 +1,12 @@
+Regressões da auditoria após as correções.
+Código de saída: 0
+
+> biblioteca-api@1.0.0 test
+> jest --runInBand tests/domain/entidades.test.js tests/integration/biblioteca.integration.test.js
+
+
+Test Suites: 2 passed, 2 total
+Tests:       38 passed, 38 total
+Snapshots:   0 total
+Time:        6.55 s, estimated 7 s
+Ran all test suites matching tests/domain/entidades.test.js|tests/integration/biblioteca.integration.test.js.

@@ -1,0 +1,36 @@
+Regressões da auditoria antes das correções, sobre a implementação de 41d3909.
+Comando: npm test -- --runInBand tests/domain/entidades.test.js tests/integration/biblioteca.integration.test.js
+Código de saída: 1
+
+FAIL tests/integration/biblioteca.integration.test.js (6.582 s)
+● Integração com SQLite › rejeita estoque 2147483648 sem gravar no POST ou no PUT
+expected 400 "Bad Request", got 500 "Internal Server Error"
+● Integração com SQLite › aceita estoque máximo e reverte a devolução que ultrapassaria esse saldo
+expected 400 "Bad Request", got 500 "Internal Server Error"
+● Integração com SQLite › reverte uma devolução quando a escrita de estoque falha e retorna erro genérico
+Expected: 500
+Received: 400
+● Integração com SQLite › reverte uma inserção rejeitada pelo SQLite sem classificar a falha como vínculo ausente
+Expected: 500
+Received: 400
+● Integração com SQLite › retorna 503 sem gravar empréstimo com o SQLite ocupado por outro escritor
+Expected: 503
+Received: 500
+● Integração com SQLite › calcula o status pelo prazo mesmo quando persistido como ATRASADO
+Expected: "ATIVO"
+Received: "ATRASADO"
+FAIL tests/domain/entidades.test.js
+● Entidade Livro › rejeita o estoque inválido de 2147483648
+Expected constructor: ValidationError
+Received function did not throw
+● Entidade Livro › protege o estoque máximo ao devolver um exemplar
+Expected constructor: BusinessRuleError
+Received function did not throw
+● Entidade Emprestimo › recalcula o status pendente a partir do prazo, inclusive no instante exato
+Expected: "ATIVO"
+Received: "ATRASADO"
+Test Suites: 2 failed, 2 total
+Tests:       9 failed, 29 passed, 38 total
+Snapshots:   0 total
+Time:        6.712 s
+Ran all test suites matching tests/domain/entidades.test.js|tests/integration/biblioteca.integration.test.js.

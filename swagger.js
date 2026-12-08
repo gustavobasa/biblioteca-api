@@ -4,9 +4,24 @@
  * A documentação fica disponível em http://localhost:3000/api-docs
  */
 const swaggerAutogen = require('swagger-autogen')({ openapi: '3.0.0', language: 'pt-BR' });
+const { ESTOQUE_MAXIMO } = require('./src/domain/entities/Livro');
+
+const estoque = {
+  type: 'integer',
+  format: 'int32',
+  minimum: 0,
+  maximum: ESTOQUE_MAXIMO,
+  example: 3,
+};
+const isbn = {
+  type: 'string',
+  pattern: '^(?:[0-9]{10}|[0-9]{13})$',
+  example: '9788535910663',
+};
 
 const erro = (exemplo) => ({
   type: 'object',
+  required: ['erro'],
   properties: { erro: { type: 'string', example: exemplo } },
 });
 
@@ -30,38 +45,46 @@ const doc = {
         type: 'object',
         properties: {
           id: { type: 'integer', example: 1 },
-          titulo: { type: 'string', example: 'Dom Casmurro' },
-          autor: { type: 'string', example: 'Machado de Assis' },
-          isbn: { type: 'string', example: '9788535910663' },
-          categoria: { type: 'string', example: 'Romance' },
-          quantidadeDisponivel: { type: 'integer', example: 3 },
+          titulo: { type: 'string', minLength: 1, example: 'Dom Casmurro' },
+          autor: { type: 'string', minLength: 1, example: 'Machado de Assis' },
+          isbn,
+          categoria: { type: 'string', nullable: true, example: 'Romance' },
+          quantidadeDisponivel: estoque,
         },
       },
       LivroInput: {
         type: 'object',
         required: ['titulo', 'autor', 'isbn', 'quantidadeDisponivel'],
         properties: {
-          titulo: { type: 'string', example: 'Dom Casmurro' },
-          autor: { type: 'string', example: 'Machado de Assis' },
-          isbn: { type: 'string', description: '10 ou 13 dígitos', example: '9788535910663' },
-          categoria: { type: 'string', example: 'Romance' },
-          quantidadeDisponivel: { type: 'integer', minimum: 0, example: 3 },
+          titulo: { type: 'string', minLength: 1, example: 'Dom Casmurro' },
+          autor: { type: 'string', minLength: 1, example: 'Machado de Assis' },
+          isbn,
+          categoria: { type: 'string', minLength: 1, example: 'Romance' },
+          quantidadeDisponivel: estoque,
         },
       },
       LivroUpdate: {
         type: 'object',
-        description: 'Todos os campos são opcionais, mas pelo menos um deve ser enviado',
+        description: 'Envie ao menos um dos campos listados.',
+        minProperties: 1,
         properties: {
-          titulo: { type: 'string', example: 'Dom Casmurro (edição comentada)' },
-          quantidadeDisponivel: { type: 'integer', minimum: 0, example: 5 },
+          titulo: { type: 'string', minLength: 1, example: 'Dom Casmurro (edição comentada)' },
+          autor: { type: 'string', minLength: 1, example: 'Machado de Assis' },
+          isbn,
+          categoria: { type: 'string', minLength: 1, example: 'Romance' },
+          quantidadeDisponivel: {
+            ...estoque,
+            description: 'Define o saldo disponível absoluto. Se omitido, o saldo é preservado.',
+            example: 5,
+          },
         },
       },
       Usuario: {
         type: 'object',
         properties: {
           id: { type: 'integer', example: 1 },
-          nome: { type: 'string', example: 'Ana Souza' },
-          matricula: { type: 'string', example: '2024001' },
+          nome: { type: 'string', minLength: 1, example: 'Ana Souza' },
+          matricula: { type: 'string', minLength: 1, example: '2024001' },
           email: { type: 'string', example: 'ana.souza@exemplo.com' },
           tipo: { type: 'string', enum: ['ALUNO', 'PROFESSOR'], example: 'ALUNO' },
         },
@@ -70,16 +93,19 @@ const doc = {
         type: 'object',
         required: ['nome', 'matricula', 'email', 'tipo'],
         properties: {
-          nome: { type: 'string', example: 'Ana Souza' },
-          matricula: { type: 'string', example: '2024001' },
+          nome: { type: 'string', minLength: 1, example: 'Ana Souza' },
+          matricula: { type: 'string', minLength: 1, example: '2024001' },
           email: { type: 'string', format: 'email', example: 'ana.souza@exemplo.com' },
           tipo: { type: 'string', enum: ['ALUNO', 'PROFESSOR'], example: 'ALUNO' },
         },
       },
       UsuarioUpdate: {
         type: 'object',
-        description: 'Todos os campos são opcionais, mas pelo menos um deve ser enviado',
+        description: 'Envie ao menos um dos campos listados.',
+        minProperties: 1,
         properties: {
+          nome: { type: 'string', minLength: 1, example: 'Ana Souza' },
+          matricula: { type: 'string', minLength: 1, example: '2024001' },
           email: { type: 'string', format: 'email', example: 'ana.nova@exemplo.com' },
           tipo: { type: 'string', enum: ['ALUNO', 'PROFESSOR'], example: 'PROFESSOR' },
         },
@@ -88,8 +114,8 @@ const doc = {
         type: 'object',
         properties: {
           id: { type: 'integer', example: 1 },
-          livroId: { type: 'integer', example: 1 },
-          usuarioId: { type: 'integer', example: 1 },
+          livroId: { type: 'integer', minimum: 1, example: 1 },
+          usuarioId: { type: 'integer', minimum: 1, example: 1 },
           dataEmprestimo: {
             type: 'string',
             format: 'date-time',
@@ -108,8 +134,8 @@ const doc = {
         type: 'object',
         properties: {
           id: { type: 'integer', example: 1 },
-          livroId: { type: 'integer', example: 1 },
-          usuarioId: { type: 'integer', example: 1 },
+          livroId: { type: 'integer', minimum: 1, example: 1 },
+          usuarioId: { type: 'integer', minimum: 1, example: 1 },
           dataEmprestimo: {
             type: 'string',
             format: 'date-time',
@@ -132,8 +158,8 @@ const doc = {
         type: 'object',
         required: ['livroId', 'usuarioId'],
         properties: {
-          livroId: { type: 'integer', example: 1 },
-          usuarioId: { type: 'integer', example: 1 },
+          livroId: { type: 'integer', minimum: 1, example: 1 },
+          usuarioId: { type: 'integer', minimum: 1, example: 1 },
         },
       },
       Mensagem: {
@@ -142,6 +168,7 @@ const doc = {
       },
       ErroValidacao: {
         type: 'object',
+        required: ['erro'],
         properties: {
           erro: { type: 'string', example: 'Dados de entrada inválidos' },
           detalhes: {
@@ -156,7 +183,14 @@ const doc = {
           },
         },
       },
-      ErroRegraNegocio: erro('O usuário já possui 3 empréstimos ativos'),
+      ErroRegraNegocio: erro('O usuário atingiu o limite de 3 empréstimos simultâneos'),
+      ErroEntradaOuRegraNegocio: {
+        anyOf: [
+          { $ref: '#/components/schemas/ErroValidacao' },
+          { $ref: '#/components/schemas/ErroRegraNegocio' },
+        ],
+      },
+      ErroIndisponibilidade: erro('Banco de dados temporariamente indisponível'),
       ErroNaoEncontrado: erro('Recurso não encontrado'),
       ErroInterno: erro('Erro interno do servidor'),
     },

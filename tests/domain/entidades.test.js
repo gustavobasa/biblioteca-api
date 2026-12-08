@@ -27,6 +27,22 @@ describe('Entidade Livro', () => {
   it('não aceita quantidade negativa', () => {
     expect(() => new Livro({ ...dados, quantidadeDisponivel: -1 })).toThrow(ValidationError);
   });
+
+  it.each([0, 2147483647])('aceita o estoque inteiro de %i', (quantidadeDisponivel) => {
+    expect(new Livro({ ...dados, quantidadeDisponivel }).quantidadeDisponivel).toBe(
+      quantidadeDisponivel,
+    );
+  });
+
+  it.each([1.5, 2147483648])('rejeita o estoque inválido de %s', (quantidadeDisponivel) => {
+    expect(() => new Livro({ ...dados, quantidadeDisponivel })).toThrow(ValidationError);
+  });
+
+  it('protege o estoque máximo ao devolver um exemplar', () => {
+    const livro = new Livro({ ...dados, quantidadeDisponivel: 2147483647 });
+    expect(() => livro.devolverExemplar()).toThrow(BusinessRuleError);
+    expect(livro.quantidadeDisponivel).toBe(2147483647);
+  });
 });
 
 describe('Entidade Usuario', () => {
@@ -65,6 +81,16 @@ describe('Entidade Emprestimo', () => {
     expect(emprestimo.atualizarStatus(new Date('2026-12-09T10:00:00.000Z'))).toBe(
       StatusEmprestimo.ATRASADO,
     );
+  });
+
+  it('recalcula o status pendente a partir do prazo, inclusive no instante exato', () => {
+    const emprestimo = criar();
+    const prazo = emprestimo.dataDevolucaoPrevista.getTime();
+    expect(emprestimo.atualizarStatus(new Date(prazo + 1))).toBe(StatusEmprestimo.ATRASADO);
+    expect(emprestimo.atualizarStatus(new Date(prazo))).toBe(StatusEmprestimo.ATIVO);
+    expect(emprestimo.atualizarStatus(new Date(prazo - 1))).toBe(StatusEmprestimo.ATIVO);
+    emprestimo.devolver(new Date(prazo));
+    expect(emprestimo.atualizarStatus(new Date(prazo + 1))).toBe(StatusEmprestimo.DEVOLVIDO);
   });
 
   it('ao devolver muda o status para DEVOLVIDO e registra a data', () => {

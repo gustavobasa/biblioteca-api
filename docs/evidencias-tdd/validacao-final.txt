@@ -1,0 +1,21 @@
+Validação desta etapa. Os três comandos a seguir encerraram com código 0.
+
+npm test -- --runInBand
+Test Suites: 11 passed, 11 total
+Tests:       178 passed, 178 total
+
+npm run test:coverage -- --runInBand
+File                             | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+All files                        |   96.98 |     91.5 |   97.93 |   96.81 |
+Test Suites: 11 passed, 11 total
+Tests:       178 passed, 178 total
+
+Ensaio independente com quatro processos e SQLite temporário
+npm start: GET / 200, GET /api-docs/ 200, GET /api-docs/swagger-ui-init.js 200
+Rodada 1 estoque 2x201/10x400, limite 3x201/9x400, devolução 1x200/11x400
+Rodada 2 estoque 2x201/10x400, limite 3x201/9x400, devolução 1x200/11x400
+Rodada 3 estoque 2x201/10x400, limite 3x201/9x400, devolução 1x200/11x400
+ISBN concorrente 1x201/3x400; apenas uma linha persistida
+Escritor retido: 503/503/503 5011 ms
+Sem mudança após 503. Escritas voltaram a funcionar após liberar o escritor.
+IDs acima de Int32: detalhe 404, empréstimo 404, filtro 200 com lista vazia

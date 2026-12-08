@@ -1,4 +1,5 @@
 const { z } = require('zod');
+const { ESTOQUE_MAXIMO } = require('../../domain/entities/Livro');
 
 const livroCreateSchema = z.object({
   titulo: z.string({ error: 'O título é obrigatório' }).trim().min(1, 'O título é obrigatório'),
@@ -11,7 +12,8 @@ const livroCreateSchema = z.object({
   quantidadeDisponivel: z
     .number({ error: 'A quantidade disponível deve ser um número' })
     .int('A quantidade disponível deve ser um número inteiro')
-    .min(0, 'A quantidade disponível não pode ser negativa'),
+    .min(0, 'A quantidade disponível não pode ser negativa')
+    .max(ESTOQUE_MAXIMO, `A quantidade disponível não pode exceder ${ESTOQUE_MAXIMO}`),
 });
 
 const livroUpdateSchema = livroCreateSchema
