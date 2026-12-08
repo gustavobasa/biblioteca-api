@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1510" height="1040" viewBox="0 0 1510 1040" role="img" aria-labelledby="titulo descricao">
+  <title id="titulo">Arquitetura da Biblioteca API</title>
+  <desc id="descricao">Fluxo HTTP pelo Express, separação das camadas, montagem das dependências e repositories ligados ao mesmo cliente de transação SQLite.</desc>
+  <defs>
+    <marker id="execucao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 1 L9 5 L0 9 Z" fill="#344054"/>
+    </marker>
+    <marker id="depende" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 1 L9 5 L0 9 Z" fill="#2d6285"/>
+    </marker>
+    <marker id="injecao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 1 L9 5 L0 9 Z" fill="#78538d"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", "DejaVu Sans", Arial, sans-serif; fill: #263446; }
+      .titulo { font-size: 28px; font-weight: bold; }
+      .secao { font-size: 19px; font-weight: bold; }
+      .rotulo { font-size: 16px; font-weight: bold; }
+      .texto { font-size: 13px; }
+      .nota { font-size: 13px; fill: #46566c; }
+      .quadro { fill: #f8fafc; stroke: #c7d0dd; }
+      .externo { fill: #fff; stroke: #98a6b9; }
+      .http { fill: #e3f2fd; stroke: #8bb6d3; }
+      .app { fill: #e8f5e9; stroke: #8db89b; }
+      .dominio { fill: #fffde7; stroke: #c9ba79; }
+      .infra { fill: #f2ecfa; stroke: #b39dc8; }
+      .fluxo { fill: none; stroke: #344054; stroke-width: 1.8; marker-end: url(#execucao); }
+      .dependencia { fill: none; stroke: #2d6285; stroke-width: 1.8; stroke-dasharray: 7 5; marker-end: url(#depende); }
+      .injeta { fill: none; stroke: #78538d; stroke-width: 1.9; stroke-dasharray: 2 5; stroke-linecap: round; marker-end: url(#injecao); }
+    </style>
+  </defs>
+  <path fill="#fff" d="M0 0h1510v1040H0z"/>
+  <text class="titulo" x="755" y="47" text-anchor="middle">Arquitetura da Biblioteca API</text>
+
+  <rect class="quadro" x="35" y="76" width="1440" height="565" rx="12"/>
+  <text class="secao" x="60" y="111">Execução de uma requisição</text>
+  <text class="nota" x="60" y="132">As setas sólidas indicam chamadas. O controller envia o resultado ao cliente pelo Express.</text>
+
+  <rect class="externo" x="60" y="151" width="145" height="70" rx="6"/>
+  <text class="rotulo" x="132.5" y="179" text-anchor="middle">Cliente HTTP</text>
+  <text class="texto" x="132.5" y="201" text-anchor="middle">Requisição REST</text>
+
+  <rect class="http" x="245" y="151" width="150" height="70" rx="6"/>
+  <text class="rotulo" x="320" y="179" text-anchor="middle">Express</text>
+  <text class="texto" x="320" y="201" text-anchor="middle">src/app.js</text>
+
+  <rect class="http" x="435" y="151" width="155" height="70" rx="6"/>
+  <text class="rotulo" x="512.5" y="179" text-anchor="middle">Rotas</text>
+  <text class="texto" x="512.5" y="201" text-anchor="middle">Método e caminho</text>
+
+  <rect class="http" x="630" y="151" width="218" height="70" rx="6"/>
+  <text class="rotulo" x="739" y="179" text-anchor="middle">Validação com Zod</text>
+  <text class="texto" x="739" y="201" text-anchor="middle">Middleware por rota</text>
+
+  <rect class="http" x="888" y="151" width="198" height="70" rx="6"/>
+  <text class="rotulo" x="987" y="179" text-anchor="middle">Controllers</text>
+  <text class="texto" x="987" y="201" text-anchor="middle">Entrada e resposta HTTP</text>
+
+  <rect class="app" x="1126" y="151" width="324" height="70" rx="6"/>
+  <text class="rotulo" x="1288" y="179" text-anchor="middle">Services / casos de uso</text>
+  <text class="texto" x="1288" y="201" text-anchor="middle">Livros, usuários e empréstimos</text>
+
+  <path class="fluxo" d="M205 186H245"/>
+  <path class="fluxo" d="M395 186H435"/>
+  <path class="fluxo" d="M590 186H630"/>
+  <path class="fluxo" d="M848 186H888"/>
+  <path class="fluxo" d="M1086 186H1126"/>
+
+  <path class="fluxo" d="M320 221V282"/>
+  <rect class="http" x="60" y="282" width="412" height="69" rx="6"/>
+  <text class="rotulo" x="78" y="309">Swagger UI</text>
+  <text class="texto" x="78" y="332">Express serve o swagger.json em /api-docs/.</text>
+
+  <rect class="http" x="60" y="370" width="412" height="69" rx="6"/>
+  <text class="rotulo" x="78" y="397">Middleware de erros</text>
+  <text class="texto" x="78" y="420">Converte falhas encaminhadas pelo Express em HTTP.</text>
+
+  <rect class="dominio" x="502" y="282" width="297" height="118" rx="6"/>
+  <text class="rotulo" x="650.5" y="309" text-anchor="middle">Domínio</text>
+  <text class="texto" x="650.5" y="334" text-anchor="middle">Livro, Usuario e Emprestimo</text>
+  <text class="texto" x="650.5" y="355" text-anchor="middle">Factory Method e Strategy</text>
+  <text class="nota" x="650.5" y="378" text-anchor="middle">Regras e prazo de devolução</text>
+
+  <rect class="infra" x="822" y="282" width="254" height="118" rx="6"/>
+  <text class="rotulo" x="949" y="309" text-anchor="middle">Repositories</text>
+  <text class="texto" x="949" y="334" text-anchor="middle">Consultas e CRUD de cadastros</text>
+  <text class="nota" x="949" y="355" text-anchor="middle">Cliente Prisma compartilhado</text>
+
+  <rect class="infra" x="1100" y="282" width="350" height="118" rx="6"/>
+  <text class="rotulo" x="1275" y="309" text-anchor="middle">PrismaTransactionManager</text>
+  <text class="texto" x="1275" y="334" text-anchor="middle">Empréstimo e devolução</text>
+  <text class="texto" x="1275" y="355" text-anchor="middle">PrismaClient.$transaction() fornece tx</text>
+  <text class="nota" x="1275" y="378" text-anchor="middle">O callback recebe repositories ligados a tx</text>
+
+  <path class="fluxo" d="M1288 221V250H650V282"/>
+  <path class="fluxo" d="M949 250V282"/>
+  <path class="fluxo" d="M1288 250V282"/>
+
+  <path class="fluxo" d="M949 400V430"/>
+  <path class="fluxo" d="M1275 400V430"/>
+  <rect class="infra" x="822" y="430" width="254" height="85" rx="6"/>
+  <text class="rotulo" x="949" y="461" text-anchor="middle">PrismaClient</text>
+  <text class="texto" x="949" y="486" text-anchor="middle">Fornecido pelo Singleton</text>
+
+  <rect class="infra" x="1100" y="430" width="350" height="85" rx="6"/>
+  <text class="rotulo" x="1275" y="457" text-anchor="middle">Repositories transacionais</text>
+  <text class="texto" x="1275" y="480" text-anchor="middle">Livro, Usuario e Emprestimo usam o mesmo tx</text>
+  <text class="nota" x="1275" y="500" text-anchor="middle">Estoque e empréstimo mudam juntos</text>
+
+  <path class="fluxo" d="M949 515V548H1056V568"/>
+  <path class="fluxo" d="M1275 515V548H1232V568"/>
+  <rect class="externo" x="960" y="568" width="375" height="50" rx="6"/>
+  <text class="rotulo" x="1147.5" y="598" text-anchor="middle">SQLite · livros, usuários e empréstimos</text>
+
+  <rect class="externo" x="60" y="468" width="412" height="92" rx="6"/>
+  <text class="rotulo" x="78" y="496">Testes</text>
+  <text class="texto" x="78" y="519">Jest e Supertest exercitam as camadas e os fluxos HTTP.</text>
+  <text class="texto" x="78" y="542">A integração monta a API com um SQLite temporário.</text>
+
+  <rect class="quadro" x="35" y="669" width="850" height="308" rx="12"/>
+  <text class="secao" x="60" y="704">Direção das dependências</text>
+  <text class="nota" x="60" y="725">As setas tracejadas apontam para a camada conhecida pelo código.</text>
+
+  <rect class="http" x="60" y="760" width="155" height="68" rx="6"/>
+  <text class="rotulo" x="137.5" y="788" text-anchor="middle">Interface HTTP</text>
+  <text class="texto" x="137.5" y="809" text-anchor="middle">Chama casos de uso</text>
+  <rect class="app" x="252" y="760" width="155" height="68" rx="6"/>
+  <text class="rotulo" x="329.5" y="788" text-anchor="middle">Aplicação</text>
+  <text class="texto" x="329.5" y="809" text-anchor="middle">Usa regras de domínio</text>
+  <rect class="dominio" x="444" y="760" width="186" height="68" rx="6"/>
+  <text class="rotulo" x="537" y="788" text-anchor="middle">Domínio</text>
+  <text class="texto" x="537" y="809" text-anchor="middle">Entidades e políticas</text>
+  <rect class="infra" x="667" y="760" width="193" height="68" rx="6"/>
+  <text class="rotulo" x="763.5" y="788" text-anchor="middle">Infraestrutura</text>
+  <text class="texto" x="763.5" y="809" text-anchor="middle">Mapeia registros do Prisma</text>
+  <path class="dependencia" d="M215 794H252"/>
+  <path class="dependencia" d="M407 794H444"/>
+  <path class="dependencia" d="M667 794H630"/>
+
+  <text class="nota" x="60" y="873">Os casos de uso recebem implementações dos repositories e do gerenciador por injeção.</text>
+  <text class="nota" x="60" y="900">O domínio trabalha com suas próprias classes e erros compartilhados.</text>
+
+  <rect class="quadro" x="905" y="669" width="570" height="308" rx="12"/>
+  <text class="secao" x="930" y="704">Composição e injeção de dependências</text>
+  <text class="nota" x="930" y="725">As setas pontilhadas indicam montagem.</text>
+
+  <rect class="externo" x="930" y="789" width="190" height="83" rx="6"/>
+  <text class="rotulo" x="1025" y="821" text-anchor="middle">Composition root</text>
+  <text class="texto" x="1025" y="846" text-anchor="middle">src/container.js</text>
+
+  <rect class="externo" x="1173" y="748" width="277" height="61" rx="6"/>
+  <text class="rotulo" x="1311.5" y="773" text-anchor="middle">Infraestrutura</text>
+  <text class="texto" x="1311.5" y="794" text-anchor="middle">Singleton, repositories e gerenciador</text>
+
+  <rect class="externo" x="1173" y="823" width="277" height="61" rx="6"/>
+  <text class="rotulo" x="1311.5" y="848" text-anchor="middle">Aplicação</text>
+  <text class="texto" x="1311.5" y="869" text-anchor="middle">Injeta repositories e gerenciador</text>
+
+  <rect class="externo" x="1173" y="898" width="277" height="61" rx="6"/>
+  <text class="rotulo" x="1311.5" y="923" text-anchor="middle">Interface HTTP</text>
+  <text class="texto" x="1311.5" y="944" text-anchor="middle">Injeta services nos controllers</text>
+
+  <path class="injeta" d="M1120 830H1147V779H1173"/>
+  <path class="injeta" d="M1147 830V853H1173"/>
+  <path class="injeta" d="M1147 853V928H1173"/>
+
+  <path class="fluxo" d="M60 1007H101"/>
+  <text class="nota" x="113" y="1012">Fluxo de execução</text>
+  <path class="dependencia" d="M301 1007H342"/>
+  <text class="nota" x="354" y="1012">Dependência entre camadas</text>
+  <path class="injeta" d="M613 1007H654"/>
+  <text class="nota" x="666" y="1012">Montagem e injeção de dependências</text>
+</svg>
