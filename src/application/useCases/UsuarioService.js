@@ -42,18 +42,25 @@ class UsuarioService {
   }
 
   async #garantirDadosUnicos({ matricula, email }, idDoProprioUsuario) {
-    if (matricula !== undefined) {
-      const existente = await this.usuarioRepository.buscarPorMatricula(matricula);
-      if (existente && existente.id !== idDoProprioUsuario) {
-        throw new BusinessRuleError('Já existe um usuário cadastrado com esta matrícula');
-      }
-    }
-    if (email !== undefined) {
-      const existente = await this.usuarioRepository.buscarPorEmail(email);
-      if (existente && existente.id !== idDoProprioUsuario) {
-        throw new BusinessRuleError('Já existe um usuário cadastrado com este e-mail');
-      }
-    }
+    await this.#garantirUnico(
+      matricula,
+      (valor) => this.usuarioRepository.buscarPorMatricula(valor),
+      idDoProprioUsuario,
+      'Já existe um usuário cadastrado com esta matrícula',
+    );
+    await this.#garantirUnico(
+      email,
+      (valor) => this.usuarioRepository.buscarPorEmail(valor),
+      idDoProprioUsuario,
+      'Já existe um usuário cadastrado com este e-mail',
+    );
+  }
+
+  /** Falha se o valor informado já pertence a OUTRO usuário. */
+  async #garantirUnico(valor, buscar, idDoProprioUsuario, mensagem) {
+    if (valor === undefined) return;
+    const existente = await buscar(valor);
+    if (existente && existente.id !== idDoProprioUsuario) throw new BusinessRuleError(mensagem);
   }
 }
 
