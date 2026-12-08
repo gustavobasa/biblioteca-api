@@ -3,10 +3,12 @@ node_modules/
 
 # Variáveis de ambiente (nunca commitar)
 .env
+.env.*
+!.env.example
 
 # Banco SQLite local
 prisma/*.db
-prisma/*.db-journal
+prisma/*.db-*
 
 # Relatórios
 coverage/
