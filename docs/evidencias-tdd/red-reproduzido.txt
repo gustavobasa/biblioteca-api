@@ -1,0 +1,15 @@
+Reprodução posterior do commit e66129b (git archive em diretório temporário).
+Comando: npm test -- --runInBand tests/application
+Código de saída: 1
+
+FAIL tests/application/EmprestimoService.test.js
+Cannot find module '../../src/application/useCases/EmprestimoService' from 'tests/application/EmprestimoService.test.js'
+FAIL tests/application/UsuarioService.test.js
+Cannot find module '../../src/application/useCases/UsuarioService' from 'tests/application/UsuarioService.test.js'
+FAIL tests/application/LivroService.test.js
+Cannot find module '../../src/application/useCases/LivroService' from 'tests/application/LivroService.test.js'
+Test Suites: 3 failed, 3 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        0.331 s
+Ran all test suites matching tests/application.
