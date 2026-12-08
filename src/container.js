@@ -8,6 +8,7 @@
  * onde veio (princípio da Inversão de Dependência, o "D" do SOLID).
  */
 const PrismaClientSingleton = require('./infrastructure/database/prismaClient');
+const PrismaTransactionManager = require('./infrastructure/database/PrismaTransactionManager');
 
 // Repositories (Integrante B)
 const LivroRepository = require('./infrastructure/repositories/LivroRepository');
@@ -27,9 +28,16 @@ const EmprestimoController = require('./interfaces/controllers/EmprestimoControl
 function buildContainer() {
   const prisma = PrismaClientSingleton.getInstance();
 
-  const livroRepository = new LivroRepository(prisma);
-  const usuarioRepository = new UsuarioRepository(prisma);
-  const emprestimoRepository = new EmprestimoRepository(prisma);
+  // Monta os repositories para um cliente do banco: o Prisma "normal" ou o
+  // cliente de uma transação (usado pelo PrismaTransactionManager).
+  const criarRepositorios = (db) => ({
+    livroRepository: new LivroRepository(db),
+    usuarioRepository: new UsuarioRepository(db),
+    emprestimoRepository: new EmprestimoRepository(db),
+  });
+
+  const { livroRepository, usuarioRepository, emprestimoRepository } = criarRepositorios(prisma);
+  const transactionManager = new PrismaTransactionManager(prisma, criarRepositorios);
 
   const livroService = new LivroService(livroRepository);
   const usuarioService = new UsuarioService(usuarioRepository);
@@ -37,6 +45,7 @@ function buildContainer() {
     emprestimoRepository,
     livroRepository,
     usuarioRepository,
+    transactionManager,
   });
 
   return {
