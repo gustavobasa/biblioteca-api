@@ -13,8 +13,10 @@
  *    sobrescrevem criarPrazoStrategy() e devolvem a Strategy certa.
  *  - EmprestimoFactory.paraUsuario(usuario) escolhe a fábrica pelo tipo.
  *
- * Uma nova política de prazo pode usar outra fábrica sem mudar as existentes.
- * Um novo tipo de usuário também exige atualizar o domínio e a validação HTTP.
+ * Open/Closed: uma nova política de prazo entra como uma nova fábrica, sem
+ * alterar as fábricas existentes nem os services que chamam criar().
+ * Um novo tipo de usuário também exige atualizar o enum TipoUsuario, o registro
+ * FABRICAS_POR_TIPO e a validação HTTP.
  */
 const { Emprestimo, StatusEmprestimo } = require('../entities/Emprestimo');
 const { TipoUsuario } = require('../entities/Usuario');
