@@ -229,3 +229,76 @@ describe('Rotas da API', () => {
     });
   });
 });
+
+describe('Contrato OpenAPI gerado', () => {
+  const swagger = require('../../swagger.json');
+
+  it('declara parâmetros escalares de caminho e permite combinar os filtros de empréstimo', () => {
+    for (const [caminho, operacoes] of Object.entries(swagger.paths)) {
+      if (!caminho.includes('{id}')) continue;
+      for (const operacao of Object.values(operacoes)) {
+        expect(operacao.parameters).toContainEqual({
+          name: 'id',
+          in: 'path',
+          required: true,
+          description: expect.any(String),
+          schema: { type: 'integer', minimum: 1, example: 1 },
+        });
+      }
+    }
+    expect(swagger.paths['/emprestimos'].get.parameters).toEqual([
+      expect.objectContaining({
+        name: 'status',
+        in: 'query',
+        schema: { type: 'string', enum: ['ATIVO', 'DEVOLVIDO', 'ATRASADO'] },
+      }),
+      expect.objectContaining({
+        name: 'usuarioId',
+        in: 'query',
+        schema: { type: 'integer', minimum: 1, example: 1 },
+      }),
+    ]);
+  });
+
+  it('documenta a faixa do estoque, categoria nula na resposta e campos das atualizações parciais', () => {
+    const { Livro, LivroInput, LivroUpdate, UsuarioUpdate } = swagger.components.schemas;
+    for (const schema of [Livro, LivroInput, LivroUpdate]) {
+      expect(schema.properties.quantidadeDisponivel).toMatchObject({
+        type: 'integer',
+        minimum: 0,
+        maximum: 2147483647,
+      });
+    }
+    expect(Livro.properties.categoria).toMatchObject({ type: 'string', nullable: true });
+    expect(LivroInput.properties.categoria).not.toHaveProperty('nullable');
+    expect(Object.keys(LivroUpdate.properties)).toEqual([
+      'titulo',
+      'autor',
+      'isbn',
+      'categoria',
+      'quantidadeDisponivel',
+    ]);
+    expect(Object.keys(UsuarioUpdate.properties)).toEqual(['nome', 'matricula', 'email', 'tipo']);
+  });
+
+  it('publica schemas de validação, regra de negócio e indisponibilidade nas escritas', () => {
+    const operacoes = Object.values(swagger.paths).flatMap((item) =>
+      Object.entries(item)
+        .filter(([metodo]) => metodo !== 'get')
+        .map(([, operacao]) => operacao),
+    );
+    expect(operacoes).toHaveLength(8);
+    for (const { responses } of operacoes) {
+      expect(responses['400'].content['application/json'].schema.$ref).toBe(
+        '#/components/schemas/ErroEntradaOuRegraNegocio',
+      );
+      expect(responses['503'].content['application/json'].schema.$ref).toBe(
+        '#/components/schemas/ErroIndisponibilidade',
+      );
+    }
+    expect(swagger.components.schemas.ErroEntradaOuRegraNegocio.anyOf).toEqual([
+      { $ref: '#/components/schemas/ErroValidacao' },
+      { $ref: '#/components/schemas/ErroRegraNegocio' },
+    ]);
+  });
+});
